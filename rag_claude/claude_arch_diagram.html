@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Architecture Topics - RAG Project</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11.10.0/dist/mermaid.min.js" integrity="sha384-PY+AFiXLIHkR5jE4nk0JwPQQmmQlT4mJXFlgeT4jJeuARaBQBK+nSwwxzrPRAtUM" crossorigin="anonymous"></script>
+    <style>
+        :root { color-scheme: light; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #1a202c;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+
+        .diagram-section {
+            margin-bottom: 50px;
+        }
+
+        .diagram-title {
+            color: #2d3748;
+            font-size: 1.3em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3182ce;
+        }
+
+        .mermaid {
+            display: flex;
+            justify-content: center;
+            background: #f7fafc;
+            border-radius: 8px;
+            padding: 20px;
+            overflow-x: auto;
+        }
+
+        .topics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .topic-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .topic-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .topic-card.topic-1 { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .topic-card.topic-2 { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .topic-card.topic-3 { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .topic-card.topic-4 { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+        .topic-card.topic-5 { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+
+        .topic-card h3 {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+
+        .topic-card p {
+            font-size: 0.95em;
+            line-height: 1.5;
+            opacity: 0.95;
+        }
+
+        .flow-diagram {
+            margin: 30px 0;
+        }
+
+        .legend {
+            background: #edf2f7;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+        }
+
+        .legend h4 {
+            color: #2d3748;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .legend-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .legend-color.c1 { background: #667eea; }
+        .legend-color.c2 { background: #f5576c; }
+        .legend-color.c3 { background: #4facfe; }
+        .legend-color.c4 { background: #43e97b; }
+        .legend-color.c5 { background: #fa709a; }
+
+        .legend-text {
+            font-size: 0.9em;
+            color: #4a5568;
+        }
+
+        .code-snippet {
+            background: #2d3748;
+            color: #a0aec0;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.85em;
+            margin-top: 12px;
+            overflow-x: auto;
+        }
+
+        .code-snippet span.keyword { color: #63b3ed; }
+        .code-snippet span.string { color: #90cdf4; }
+        .code-snippet span.comment { color: #718096; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Claude Architecture Topics</h1>
+        <p class="subtitle">5 Key Concepts Implemented in Multi-Agent RAG System</p>
+
+        <!-- Full System Flow -->
+        <div class="diagram-section">
+            <h2 class="diagram-title">Complete System Architecture Flow</h2>
+            <div class="mermaid">
+                <pre>
+graph TD
+    A["👤 User Query"] -->|Input Guardrails| B["🛡️ Safety Check"]
+    B -->|PII/Injection Detection| C["✅ Query Validated"]
+    C -->|Trim Context| D["🧠 NEXUS Agent<br/>(Claude-3.5-Sonnet)"]
+
+    D -->|Tool 1| E["📊 DataPilot<br/>(Haiku)"]
+    D -->|Tool 2| F["🌐 WebSentinel<br/>(Claude)"]
+    D -->|Tool 3| G["💾 MemoryLedger<br/>(Haiku)"]
+    D -->|Tool 4| H["🔍 TavilyHarvester<br/>(API)"]
+
+    E -->|SQL Results| I["📝 Draft Answer"]
+    F -->|RAG Results| I
+    G -->|Context| I
+    H -->|Live Data| I
+
+    I -->|Handoff| J["✔️ ValidatorSentinel<br/>(GPT-4o)"]
+    J -->|Structure: ValidationReport| K{Verdict?}
+
+    K -->|PASS| L["✅ Output Guardrails"]
+    K -->|REVISE| M["🔄 Revision Loop<br/>Max 2x"]
+    K -->|REJECT| N["⚠️ HumanGate"]
+
+    M -->|Guideline| D
+    L -->|Clean Output| O["👤 User Response"]
+    N -->|Escalation| O
+
+    style A fill:#e2e8f0
+    style O fill:#c6f6d5
+    style J fill:#bee3f8
+    style D fill:#fed7d7
+                </pre>
+            </div>
+        </div>
+
+        <!-- Topic 1: Multi-Agent Orchestration -->
+        <div class="diagram-section">
+            <h2 class="diagram-title">1️⃣ Multi-Agent Orchestration with Handoffs</h2>
+            <div class="mermaid">
+                <pre>
+graph LR
+    subgraph Orchestrator ["NEXUS Orchestrator"]
+        A["Receives Query"]
+        B["Coordinates<br/>Sub-agents"]
+        C["Synthesizes<br/>Draft"]
+    end
+
+    subgraph SubAgents ["Sub-Agents (as Tools)"]
+        D["DataPilot<br/>SQL Access"]
+        E["WebSentinel<br/>RAG Lookup"]
+        F["MemoryLedger<br/>Session"]
+        G["TavilyHarvester<br/>Live Fetch"]
+    end
+
+    subgraph Validator ["ValidatorSentinel"]
+        H["Receives Handoff"]
+        I["Scores vs Sources"]
+        J["Returns Verdict"]
+    end
+
+    A --> B
+    B --> D
+    B --> E
+    B --> F
+    B --> G
+
+    D --> C
+    E --> C
+    F --> C
+    G --> C
+
+    C -->|handoff()| H
+    H --> I
+    I --> J
+
+    style A fill:#667eea,stroke:#333,stroke-width:2px,color:#fff
+    style H fill:#667eea,stroke:#333,stroke-width:2px,color:#fff
+    style J fill:#667eea,stroke:#333,stroke-width:2px,color:#fff
+                </pre>
+            </div>
+            <div class="code-snippet">
+<span class="comment"># SDK Primitives</span>
+agent.as_tool(name=<span class="string">"employee_data_lookup"</span>)
+handoff(validator_sentinel, on_handoff=callback)
+            </div>
+        </div>
+
+        <!-- Topic 2: Structured Validation -->
+        <div class="diagram-section">
+            <h2 class="diagram-title">2️⃣ Structured Validation with Output Types</h2>
+            <div class="mermaid">
+                <pre>
+graph TD
+    A["User Data<br/>Raw Input"] -->|Pydantic Strict| B["Type Checking<br/>strict=True"]
+    B -->|age: int| C{Valid?}
+    C -->|✅ Yes| D["EmployeeRecord"]
+    C -->|❌ No| E["ValidationError<br/>Immediate Reject"]
+
+    D -->|Model Output| F["ValidationReport"]
+    F -->|Structured Schema| G["verdict: PASS<br/>│REVISE<br/>│REJECT"]
+
+    H["SQLAlchemy<br/>ORM"] -->|Parameterized| I["SELECT-only<br/>Enforcement"]
+    I -->|Safe| J["Protected from<br/>SQL Injection"]
+
+    style B fill:#f5576c,stroke:#333,stroke-width:2px,color:#fff
+    style D fill:#43e97b,stroke:#333,stroke-width:2px,color:#fff
+    style F fill:#4facfe,stroke:#333,stroke-width:2px,color:#fff
+    style I fill:#f093fb,stroke:#333,stroke-width:2px,color:#fff
+                </pre>
+            </div>
+            <div class="code-snippet">
+<span class="keyword">class</span> ValidationReport(BaseModel):
+    model_config = ConfigDict(strict=<span class="keyword">True</span>)
+    verdict: Literal[<span class="string">"PASS"</span>, <span class="string">"REVISE"</span>, <span class="string">"REJECT"</span>]
+            </div>
+        </div>
+
+        <!-- Topic 3: Guardrails -->
+        <div class="diagram-section">
+            <h2 class="diagram-title">3️⃣ Guardrails for Safety & Security</h2>
+            <div class="mermaid">
+                <pre>
+graph TD
+    A["User Input"] -->|@input_guardrail| B["PII Check"]
+    B -->|Detects| C["Prompt Injection?<br/>PII Harvesting?<br/>SQL Injection?"]
+    C -->|❌ Unsafe| D["tripwire_triggered=True<br/>SDK Halts"]
+    C -->|✅ Safe| E["NEXUS Runs"]
+
+    E -->|Processes| F["Draft Answer"]
+    F -->|@output_guardrail| G["Leakage Check"]
+
+    G -->|Detects| H["Salary Log?<br/>Email Exposed?<br/>Unsourced Claims?"]
+    H -->|❌ No Citations| I["tripwire_triggered=True<br/>Reject Output"]
+    H -->|✅ Cited| J["User Receives"]
+
+    D -->|Safe Refusal| J
+
+    style D fill:#4facfe,stroke:#333,stroke-width:2px,color:#fff
+    style I fill:#4facfe,stroke:#333,stroke-width:2px,color:#fff
+    style J fill:#43e97b,stroke:#333,stroke-width:2px,color:#fff
+                </pre>
+            </div>
+            <div class="code-snippet">
+<span class="comment"># Defense in Depth: Input → Process → Output</span>
+@input_guardrail
+<span class="keyword">def</span> pii_and_injection_guardrail(...): ...
+
+@output_guardrail
+<span class="keyword">def</span> data_leakage_guardrail(...): ...
+            </div>
+        </div>
+
+        <!-- Topic 4: Context Management -->
+        <div class="diagram-section">
+            <h2 class="diagram-title">4️⃣ Context Management & Token Optimization</h2>
+            <div class="mermaid">
+                <pre>
+graph LR
+    A["Conversation History<br/>35 Messages"] -->|call_model_input_filter| B["Trim to 20"]
+    B -->|Keep System<br/>+ Recent 15| C["Optimized Context"]
+    C -->|Pass to NEXUS| D["Fewer Tokens<br/>Lower Cost"]
+
+    E["NEXUS Draft"] -->|handoff_input_filter| F["Clean Context"]
+    F -->|Remove Tool Calls<br/>Memory Reads| G["Minimal Context"]
+    G -->|Pass to Validator| H["Faster Validation<br/>Clearer Focus"]
+
+    I["Revision Needed"] -->|max_revision_loops=2| J["Attempt 1"]
+    J -->|REVISE| K["Attempt 2"]
+    K -->|Still Wrong?| L["❌ Escalate"]
+
+    style C fill:#43e97b,stroke:#333,stroke-width:2px,color:#fff
+    style H fill:#43e97b,stroke:#333,stroke-width:2px,color:#fff
+    style L fill:#f5576c,stroke:#333,stroke-width:2px,color:#fff
+                </pre>
+            </div>
+            <div class="code-snippet">
+<span class="keyword">def</span> trim_context_filter(ctx, model_input):
+    <span class="keyword">if</span> len(model_input) > MAX_MESSAGES:
+        keep_recent = model_input[-<span class="string">15</span>:]
+    return system_msgs + keep_recent
+            </div>
+        </div>
+
+        <!-- Topic 5: Fallback Routing -->
+        <div class="diagram-section">
+            <h2 class="diagram-title">5️⃣ Fallback Routing & Multi-Model Orchestration</h2>
+            <div class="mermaid">
+                <pre>
+graph TD
+    A["Query"] -->|run_with_fallback| B["Try Primary"]
+
+    subgraph Primary ["PRIMARY PATH"]
+        C["Claude-3.5-Sonnet<br/>(NEXUS)"]
+        D["Claude-3.5-Haiku<br/>(DataPilot, Memory)"]
+        E["GPT-4o<br/>(Validator)"]
+        F["GPT-4o-mini<br/>(Guardrails)"]
+    end
+
+    B -->|Success| C
+    C -->|Used|D
+    C -->|Handoff|E
+    C -->|Check PII|F
+    E -->|Result| G["✅ used_fallback=false"]
+
+    B -->|Rate Limit Error| H["Try Fallback"]
+
+    subgraph Fallback ["FALLBACK PATH"]
+        I["GPT-4o<br/>(All roles)"]
+    end
+
+    H -->|Success| I
+    I -->|Result| J["✅ used_fallback=true"]
+
+    G --> K["Final Answer"]
+    J --> K
+
+    style C fill:#fa709a,stroke:#333,stroke-width:2px,color:#fff
+    style I fill:#fa709a,stroke:#333,stroke-width:2px,color:#fff
+    style K fill:#43e97b,stroke:#333,stroke-width:2px,color:#fff
+                </pre>
+            </div>
+            <div class="code-snippet">
+<span class="comment"># Model Assignment by Role</span>
+PRIMARY_MODEL=claude-<span class="string">3.5-sonnet</span>     <span class="comment"># Orchestration</span>
+FALLBACK_MODEL=<span class="string">gpt-4o</span>              <span class="comment"># Structured critique</span>
+LIGHTWEIGHT_MODEL=claude-<span class="string">3.5-haiku</span>   <span class="comment"># SQL (deterministic)</span>
+            </div>
+        </div>
+
+        <!-- Topic Summary Cards -->
+        <div class="diagram-section">
+            <h2 class="diagram-title">📋 Topic Summary Dashboard</h2>
+            <div class="topics-grid">
+                <div class="topic-card topic-1">
+                    <h3>1️⃣ Multi-Agent<br/>Orchestration</h3>
+                    <p>Coordinate specialized agents via handoffs. NEXUS → ValidatorSentinel → user.</p>
+                </div>
+                <div class="topic-card topic-2">
+                    <h3>2️⃣ Structured<br/>Validation</h3>
+                    <p>Pydantic strict mode + output_type guarantee type safety & deterministic routing.</p>
+                </div>
+                <div class="topic-card topic-3">
+                    <h3>3️⃣ Guardrails<br/>Safety</h3>
+                    <p>Input + output guardrails block injection, PII, data leakage via tripwire pattern.</p>
+                </div>
+                <div class="topic-card topic-4">
+                    <h3>4️⃣ Context<br/>Optimization</h3>
+                    <p>Trim history, clean handoff, limit revisions → lower tokens, faster inference.</p>
+                </div>
+                <div class="topic-card topic-5">
+                    <h3>5️⃣ Fallback<br/>Routing</h3>
+                    <p>Multi-model dispatch: costly (Claude) for reasoning, cheap (Haiku) for deterministic.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="legend">
+            <h4>🎨 Color & Component Legend</h4>
+            <div class="legend-items">
+                <div class="legend-item">
+                    <div class="legend-color c1"></div>
+                    <div class="legend-text"><strong>Purple:</strong> Multi-Agent Orchestration (SDK: handoff, as_tool)</div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color c2"></div>
+                    <div class="legend-text"><strong>Red:</strong> Structured Validation (Pydantic strict, output_type)</div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color c3"></div>
+                    <div class="legend-text"><strong>Blue:</strong> Guardrails (input/output, tripwire)</div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color c4"></div>
+                    <div class="legend-text"><strong>Green:</strong> Context Optimization (filters, limits)</div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color c5"></div>
+                    <div class="legend-text"><strong>Orange:</strong> Fallback Routing (MultiProvider, LiteLLM)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        mermaid.initialize({ startOnLoad: true, securityLevel: "strict" });
+        mermaid.contentLoaded();
+    </script>
+</body>
+</html>

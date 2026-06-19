@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Multi-Agent RAG System — Flow Diagram</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f8f9fb;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #1a202c;
+    --text-muted: #64748b;
+    --accent: #6366f1;       /* NEXUS purple */
+    --claude: #f59e0b;       /* Claude amber */
+    --openai: #10b981;       /* OpenAI green */
+    --red: #ef4444;
+    --orange: #f97316;
+    --blue: #3b82f6;
+    --teal: #14b8a6;
+    --pink: #ec4899;
+    --gray: #94a3b8;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 60%, #4c1d95 100%);
+    color: white;
+    padding: 28px 40px 24px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+  .header p  { font-size: 0.85rem; opacity: 0.75; margin-top: 4px; }
+  .batch-badge {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    align-self: center;
+  }
+
+  /* ── Tab bar ── */
+  .tabs {
+    display: flex;
+    gap: 2px;
+    background: #e2e8f0;
+    padding: 6px;
+    margin: 24px 40px 0;
+    border-radius: 12px;
+    width: fit-content;
+  }
+  .tab {
+    padding: 8px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    transition: all 0.15s;
+    border: none;
+    background: transparent;
+  }
+  .tab:hover  { background: rgba(255,255,255,0.6); color: var(--text); }
+  .tab.active { background: white; color: var(--accent); font-weight: 600; box-shadow: var(--shadow); }
+
+  /* ── Page sections ── */
+  .page { display: none; padding: 24px 40px 60px; }
+  .page.active { display: block; }
+
+  /* ── Legend ── */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+  .legend-dot {
+    width: 12px; height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  /* ── Flow diagram ── */
+  .flow-canvas {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 40px 32px;
+    box-shadow: var(--shadow);
+    overflow-x: auto;
+  }
+
+  /* ── Node cards ── */
+  .node {
+    border-radius: 12px;
+    padding: 14px 18px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .node:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+  .node .node-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.6; margin-bottom: 3px; }
+  .node .node-title { font-size: 0.95rem; font-weight: 700; }
+  .node .node-sub   { font-size: 0.75rem; margin-top: 5px; opacity: 0.75; line-height: 1.4; }
+  .node .model-tag  {
+    display: inline-block;
+    font-size: 0.68rem; font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-top: 6px;
+  }
+
+  /* Colour variants */
+  .n-nexus    { background: #ede9fe; border-color: #6366f1; }
+  .n-nexus .model-tag { background: #6366f1; color: white; }
+  .n-data     { background: #fef3c7; border-color: #f59e0b; }
+  .n-data .model-tag { background: #f59e0b; color: white; }
+  .n-web      { background: #d1fae5; border-color: #10b981; }
+  .n-web .model-tag { background: #10b981; color: white; }
+  .n-mem      { background: #fce7f3; border-color: #ec4899; }
+  .n-mem .model-tag { background: #ec4899; color: white; }
+  .n-harv     { background: #fee2e2; border-color: #ef4444; }
+  .n-harv .model-tag { background: #ef4444; color: white; }
+  .n-val      { background: #e0f2fe; border-color: #3b82f6; }
+  .n-val .model-tag { background: #3b82f6; color: white; }
+  .n-human    { background: #fff7ed; border-color: #f97316; }
+  .n-human .model-tag { background: #f97316; color: white; }
+  .n-db       { background: #f1f5f9; border-color: #64748b; }
+  .n-chroma   { background: #f0fdf4; border-color: #16a34a; }
+  .n-tavily   { background: #fdf4ff; border-color: #a855f7; }
+  .n-user     { background: #f8fafc; border-color: #334155; }
+
+  /* ── Arrow SVG ── */
+  .arrow-line { stroke: #94a3b8; stroke-width: 2; fill: none; }
+  .arrow-line.handoff { stroke: #6366f1; stroke-width: 2.5; stroke-dasharray: 6 3; }
+  .arrow-line.as-tool { stroke: #f59e0b; stroke-width: 2; }
+  .arrow-line.data    { stroke: #10b981; stroke-width: 1.5; stroke-dasharray: 3 3; }
+  .arrow-line.guard   { stroke: #ef4444; stroke-width: 1.5; stroke-dasharray: 4 2; }
+
+  /* ── Step-by-step flow layout ── */
+  .flow-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    margin-bottom: 0;
+  }
+  .flow-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+  .flow-grid {
+    display: grid;
+    gap: 0;
+  }
+
+  /* ── Arrows between nodes ── */
+  .arrow-h {
+    display: flex;
+    align-items: center;
+    padding: 0 4px;
+    min-width: 54px;
+    flex-shrink: 0;
+  }
+  .arrow-v {
+    display: flex;
+    justify-content: center;
+    height: 44px;
+    align-items: center;
+  }
+  svg.arr { overflow: visible; }
+
+  /* ── Tool pill ── */
+  .tool-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    margin: 2px 3px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .tool-pill:hover { background: #e2e8f0; }
+  .tp-sql   { border-color: #f59e0b; color: #92400e; background: #fffbeb; }
+  .tp-vec   { border-color: #10b981; color: #065f46; background: #ecfdf5; }
+  .tp-tav   { border-color: #a855f7; color: #6b21a8; background: #faf5ff; }
+  .tp-sess  { border-color: #ec4899; color: #9d174d; background: #fdf2f8; }
+
+  /* ── Detail panel ── */
+  .detail-panel {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+    margin-top: 28px;
+    min-height: 120px;
+    transition: all 0.2s;
+  }
+  .detail-panel h3 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+  .detail-panel p  { font-size: 0.84rem; color: var(--text-muted); line-height: 1.6; }
+  .detail-panel .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .tag {
+    font-size: 0.72rem;
+    padding: 3px 10px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  .tag-sdk    { background: #ede9fe; color: #4c1d95; }
+  .tag-model  { background: #fef3c7; color: #92400e; }
+  .tag-output { background: #d1fae5; color: #065f46; }
+  .tag-guard  { background: #fee2e2; color: #991b1b; }
+
+  /* ── Query trace table ── */
+  .trace-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 0.82rem; }
+  .trace-table th {
+    background: #f1f5f9;
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    border-bottom: 2px solid var(--border);
+  }
+  .trace-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .trace-table tr:last-child td { border-bottom: none; }
+  .trace-table tr:hover td { background: #f8fafc; }
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    font-size: 0.72rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .status-pass { background: #dcfce7; color: #166534; padding: 2px 10px; border-radius: 10px; font-weight: 600; font-size: 0.72rem; }
+  .status-revise { background: #fef3c7; color: #92400e; padding: 2px 10px; border-radius: 10px; font-weight: 600; font-size: 0.72rem; }
+  .status-reject { background: #fee2e2; color: #991b1b; padding: 2px 10px; border-radius: 10px; font-weight: 600; font-size: 0.72rem; }
+  .status-tool { background: #ede9fe; color: #4c1d95; padding: 2px 10px; border-radius: 10px; font-weight: 600; font-size: 0.72rem; }
+  .status-handoff { background: #e0f2fe; color: #0369a1; padding: 2px 10px; border-radius: 10px; font-weight: 600; font-size: 0.72rem; }
+
+  /* ── SDK registry ── */
+  .sdk-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .sdk-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    transition: box-shadow 0.15s;
+  }
+  .sdk-card:hover { box-shadow: var(--shadow); }
+  .sdk-card .sdk-name { font-family: "SF Mono", monospace; font-size: 0.8rem; font-weight: 600; color: #4c1d95; background: #ede9fe; padding: 2px 8px; border-radius: 5px; display: inline-block; margin-bottom: 6px; }
+  .sdk-card .sdk-desc { font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; }
+  .sdk-card .sdk-where { font-size: 0.72rem; color: var(--accent); margin-top: 5px; font-style: italic; }
+
+  /* ── Data flow diagram ── */
+  .df-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 20px;
+    align-items: start;
+    margin-top: 8px;
+  }
+  .df-source {
+    border-radius: 12px;
+    padding: 20px;
+    border: 2px solid var(--border);
+  }
+  .df-source h4 { font-size: 0.85rem; font-weight: 700; margin-bottom: 12px; }
+  .df-middle { display: flex; align-items: center; justify-content: center; padding-top: 60px; }
+  .df-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .df-step .df-num {
+    flex-shrink: 0;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.68rem; font-weight: 700;
+    color: white;
+    background: var(--accent);
+  }
+
+  /* ── Revision loop diagram ── */
+  .loop-box {
+    background: var(--surface);
+    border: 2px dashed #6366f1;
+    border-radius: 16px;
+    padding: 28px;
+    margin-top: 16px;
+    position: relative;
+  }
+  .loop-box .loop-label {
+    position: absolute;
+    top: -12px; left: 24px;
+    background: var(--surface);
+    padding: 0 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .loop-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .loop-arrow { font-size: 1.2rem; color: var(--text-muted); }
+
+  section-title {
+    display: block;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════ HEADER -->
+<div class="header">
+  <div>
+    <h1>Multi-Agent RAG System — Architecture Flow</h1>
+    <p>OpenAI Agents SDK · Claude (primary) · GPT-4o (fallback) · Tavily · ChromaDB · SQLAlchemy</p>
+  </div>
+  <span class="batch-badge">Batches 0–3 Complete · 4 Pending</span>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="showPage('overview')">System Overview</button>
+  <button class="tab" onclick="showPage('query')">Query Walkthrough</button>
+  <button class="tab" onclick="showPage('data')">Data Architecture</button>
+  <button class="tab" onclick="showPage('sdk')">SDK Primitives</button>
+  <button class="tab" onclick="showPage('batches')">Build Progress</button>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ PAGE 1: OVERVIEW -->
+<div class="page active" id="page-overview">
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#6366f1"></div> Orchestrator</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> SQL Agent (as_tool)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div> RAG Agent (as_tool)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ec4899"></div> Memory Agent (as_tool)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div> Ingestion Agent (as_tool)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div> Critic Agent (handoff)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f97316"></div> Human Gate</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#64748b; border-radius:50%"></div> Data stores</div>
+  </div>
+
+  <div class="flow-canvas">
+
+    <!-- Row 1: User + NEXUS -->
+    <div style="display:flex; align-items:center; justify-content:center; gap:0; margin-bottom: 0;">
+      <!-- USER -->
+      <div style="text-align:center; min-width:130px;">
+        <div class="node n-user" style="width:130px; margin:0 auto;" onclick="showDetail('user')">
+          <div class="node-label">Input</div>
+          <div class="node-title">👤 User</div>
+          <div class="node-sub">Natural language query</div>
+        </div>
+      </div>
+
+      <!-- Arrow -->
+      <div class="arrow-h" style="min-width:70px; justify-content:center;">
+        <svg class="arr" width="70" height="20">
+          <defs><marker id="ah1" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6366f1"/></marker></defs>
+          <line x1="0" y1="10" x2="62" y2="10" class="arrow-line handoff" marker-end="url(#ah1)"/>
+        </svg>
+      </div>
+
+      <!-- NEXUS -->
+      <div style="text-align:center; min-width:220px;">
+        <div class="node n-nexus" style="width:220px; margin:0 auto;" onclick="showDetail('nexus')">
+          <div class="node-label">Orchestrator</div>
+          <div class="node-title">🧠 NEXUS</div>
+          <div class="node-sub">Coordinates all agents. Synthesises answer. Enforces citations.</div>
+          <span class="model-tag">claude-3-5-sonnet (primary)</span>
+        </div>
+      </div>
+
+      <!-- Arrow to ValidatorSentinel -->
+      <div class="arrow-h" style="min-width:70px; justify-content:center;">
+        <svg class="arr" width="70" height="20">
+          <defs><marker id="ah2" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3b82f6"/></marker></defs>
+          <line x1="0" y1="10" x2="62" y2="10" class="arrow-line handoff" style="stroke:#3b82f6" marker-end="url(#ah2)"/>
+        </svg>
+      </div>
+
+      <!-- VALIDATOR SENTINEL -->
+      <div style="text-align:center; min-width:200px;">
+        <div class="node n-val" style="width:200px; margin:0 auto;" onclick="showDetail('validator')">
+          <div class="node-label">Critic — via handoff()</div>
+          <div class="node-title">🔍 ValidatorSentinel</div>
+          <div class="node-sub">Scores groundedness. Returns PASS / REVISE / REJECT.</div>
+          <span class="model-tag">gpt-4o</span>
+        </div>
+      </div>
+
+      <!-- Arrow to answer / human gate -->
+      <div class="arrow-h" style="min-width:70px; justify-content:center;">
+        <svg class="arr" width="70" height="20">
+          <defs><marker id="ah3" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#94a3b8"/></marker></defs>
+          <line x1="0" y1="10" x2="62" y2="10" class="arrow-line" marker-end="url(#ah3)"/>
+        </svg>
+      </div>
+
+      <!-- HUMAN GATE + Answer -->
+      <div style="display:flex; flex-direction:column; gap:10px; align-items:center;">
+        <div class="node n-user" style="width:130px;" onclick="showDetail('answer')">
+          <div class="node-label">Output</div>
+          <div class="node-title">✅ Answer</div>
+          <div class="node-sub">Cited, grounded</div>
+        </div>
+        <div style="font-size:0.7rem; color:var(--text-muted); font-weight:600;">or on REJECT ↓</div>
+        <div class="node n-human" style="width:130px;" onclick="showDetail('humangate')">
+          <div class="node-label">HumanGate</div>
+          <div class="node-title">🙋 Approval</div>
+          <div class="node-sub">needs_approval SDK</div>
+          <span class="model-tag">Human</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vertical arrows from NEXUS down to 4 tools -->
+    <div style="display:flex; justify-content:center; margin: 6px 0 0 -30px;">
+      <svg width="300" height="50" style="overflow:visible;">
+        <defs>
+          <marker id="adown" markerWidth="7" markerHeight="6" refX="3.5" refY="3" orient="auto">
+            <polygon points="0 0,7 3,0 6" fill="#f59e0b"/>
+          </marker>
+          <marker id="adown2" markerWidth="7" markerHeight="6" refX="3.5" refY="3" orient="auto">
+            <polygon points="0 0,7 3,0 6" fill="#10b981"/>
+          </marker>
+          <marker id="adown3" markerWidth="7" markerHeight="6" refX="3.5" refY="3" orient="auto">
+            <polygon points="0 0,7 3,0 6" fill="#ec4899"/>
+          </marker>
+          <marker id="adown4" markerWidth="7" markerHeight="6" refX="3.5" refY="3" orient="auto">
+            <polygon points="0 0,7 3,0 6" fill="#ef4444"/>
+          </marker>
+        </defs>
+        <!-- 4 lines spreading down from a central point -->
+        <line x1="150" y1="0" x2="10"  y2="44" stroke="#f59e0b" stroke-width="2" marker-end="url(#adown)"/>
+        <line x1="150" y1="0" x2="95"  y2="44" stroke="#10b981" stroke-width="2" marker-end="url(#adown2)"/>
+        <line x1="150" y1="0" x2="205" y2="44" stroke="#ec4899" stroke-width="2" marker-end="url(#adown3)"/>
+        <line x1="150" y1="0" x2="290" y2="44" stroke="#ef4444" stroke-width="2" marker-end="url(#adown4)"/>
+      </svg>
+    </div>
+
+    <!-- Row 2: 4 sub-agents as tools -->
+    <div style="display:flex; justify-content:center; gap:16px; flex-wrap:wrap; margin-bottom:24px;">
+
+      <!-- DataPilot -->
+      <div style="text-align:center;">
+        <div class="node n-data" style="width:168px;" onclick="showDetail('datapilot')">
+          <div class="node-label">as_tool()</div>
+          <div class="node-title">🗄️ DataPilot</div>
+          <div class="node-sub">NLP → SQL → Employee DB</div>
+          <span class="model-tag">claude-3-5-sonnet</span>
+        </div>
+        <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:3px; justify-content:center;">
+          <span class="tool-pill tp-sql" onclick="showDetail('t-sql')">sql_query_tool</span>
+          <span class="tool-pill tp-sql" onclick="showDetail('t-schema')">schema_inspector</span>
+        </div>
+        <!-- Arrow to DB -->
+        <div style="height:30px; display:flex; justify-content:center; align-items:center;">
+          <svg width="20" height="28"><defs><marker id="addb" markerWidth="7" markerHeight="6" refX="3.5" refY="3" orient="auto"><polygon points="0 0,7 3,0 6" fill="#64748b"/></marker></defs>
+          <line x1="10" y1="0" x2="10" y2="22" stroke="#64748b" stroke-width="1.5" marker-end="url(#addb)"/></svg>
+        </div>
+        <div class="node n-db" style="width:168px;" onclick="showDetail('employeedb')">
+          <div class="node-label">SQLAlchemy</div>
+          <div class="node-title">📋 Employee DB</div>
+          <div class="node-sub">500 rows · 15 cities</div>
+        </div>
+      </div>
+
+      <!-- WebSentinel -->
+      <div style="text-align:center;">
+        <div class="node n-web" style="width:168px;" onclick="showDetail('websentinel')">
+          <div class="node-label">as_tool()</div>
+          <div class="node-title">🌐 WebSentinel</div>
+          <div class="node-sub">ChromaDB RAG + live refresh</div>
+          <span class="model-tag">claude-3-5-sonnet</span>
+        </div>
+        <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:3px; justify-content:center;">
+          <span class="tool-pill tp-vec" onclick="showDetail('t-vec')">vector_search</span>
+          <span class="tool-pill tp-vec" onclick="showDetail('t-embed')">embed_and_store</span>
+          <span class="tool-pill tp-tav" onclick="showDetail('t-tav')">tavily_search</span>
+        </div>
+        <div style="height:30px; display:flex; justify-content:center; align-items:center;">
+          <svg width="20" height="28"><defs><marker id="adchroma" markerWidth="7" markerHeight="6" refX="3.5" refY="3" orient="auto"><polygon points="0 0,7 3,0 6" fill="#16a34a"/></marker></defs>
+          <line x1="10" y1="0" x2="10" y2="22" stroke="#16a34a" stroke-width="1.5" marker-end="url(#adchroma)"/></svg>
+        </div>
+        <div class="node n-chroma" style="width:168px;" onclick="showDetail('chroma')">
+          <div class="node-label">ChromaDB</div>
+          <div class="node-title">🧬 Vector Store</div>
+          <div class="node-sub">News + Weather embeddings</div>
+        </div>
+      </div>
+
+      <!-- MemoryLedger -->
+      <div style="text-align:center;">
+        <div class="node n-mem" style="width:168px;" onclick="showDetail('memoryledger')">
+          <div class="node-label">as_tool()</div>
+          <div class="node-title">💾 MemoryLedger</div>
+          <div class="node-sub">Session context read/write</div>
+          <span class="model-tag">gpt-4o-mini</span>
+        </div>
+        <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:3px; justify-content:center;">
+          <span class="tool-pill tp-sess" onclick="showDetail('t-sess-r')">session_read</span>
+          <span class="tool-pill tp-sess" onclick="showDetail('t-sess-w')">session_write</span>
+        </div>
+        <div style="height:30px; display:flex; justify-content:center; align-items:center;">
+          <svg width="20" height="28"><defs><marker id="adsess" markerWidth="7" markerHeight="6" refX="3.5" refY="3" orient="auto"><polygon points="0 0,7 3,0 6" fill="#64748b"/></marker></defs>
+          <line x1="10" y1="0" x2="10" y2="22" stroke="#64748b" stroke-width="1.5" marker-end="url(#adsess)"/></svg>
+        </div>
+        <div class="node n-db" style="width:168px;" onclick="showDetail('sqlitesession')">
+          <div class="node-label">SQLiteSession</div>
+          <div class="node-title">💬 Conversation</div>
+          <div class="node-sub">Persistent per-user memory</div>
+        </div>
+      </div>
+
+      <!-- TavilyHarvester -->
+      <div style="text-align:center;">
+        <div class="node n-harv" style="width:168px;" onclick="showDetail('harvester')">
+          <div class="node-label">as_tool() + standalone</div>
+          <div class="node-title">📡 TavilyHarvester</div>
+          <div class="node-sub">Ingest news+weather → ChromaDB</div>
+          <span class="model-tag">gpt-4o-mini</span>
+        </div>
+        <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:3px; justify-content:center;">
+          <span class="tool-pill tp-tav" onclick="showDetail('t-tav')">tavily_search</span>
+          <span class="tool-pill tp-vec" onclick="showDetail('t-embed')">embed_and_store</span>
+          <span class="tool-pill tp-tav" onclick="showDetail('t-loc')">location_mapper</span>
+        </div>
+        <div style="height:30px; display:flex; justify-content:center; align-items:center;">
+          <svg width="20" height="28"><defs><marker id="adtav" markerWidth="7" markerHeight="6" refX="3.5" refY="3" orient="auto"><polygon points="0 0,7 3,0 6" fill="#a855f7"/></marker></defs>
+          <line x1="10" y1="0" x2="10" y2="22" stroke="#a855f7" stroke-width="1.5" marker-end="url(#adtav)"/></svg>
+        </div>
+        <div class="node n-tavily" style="width:168px;" onclick="showDetail('tavily')">
+          <div class="node-label">External API</div>
+          <div class="node-title">🔍 Tavily API</div>
+          <div class="node-sub">Live news + weather search</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Arrow type legend -->
+    <div style="display:flex; gap:20px; justify-content:center; padding-top:16px; border-top:1px solid var(--border); flex-wrap:wrap;">
+      <div style="display:flex; align-items:center; gap:7px; font-size:0.75rem; color:var(--text-muted);">
+        <svg width="36" height="14"><line x1="0" y1="7" x2="36" y2="7" stroke="#6366f1" stroke-width="2.5" stroke-dasharray="6 3"/></svg> handoff()
+      </div>
+      <div style="display:flex; align-items:center; gap:7px; font-size:0.75rem; color:var(--text-muted);">
+        <svg width="36" height="14"><line x1="0" y1="7" x2="36" y2="7" stroke="#f59e0b" stroke-width="2"/></svg> as_tool()
+      </div>
+      <div style="display:flex; align-items:center; gap:7px; font-size:0.75rem; color:var(--text-muted);">
+        <svg width="36" height="14"><line x1="0" y1="7" x2="36" y2="7" stroke="#64748b" stroke-width="1.5"/></svg> data store access
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail panel -->
+  <div class="detail-panel" id="detail-panel">
+    <h3>👆 Click any node to see details</h3>
+    <p>Click on any agent, tool, or data store in the diagram above to learn what it does, which SDK primitives it uses, and its model assignment.</p>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ PAGE 2: QUERY WALKTHROUGH -->
+<div class="page" id="page-query">
+
+  <div style="margin-bottom:20px;">
+    <div style="font-size:1rem; font-weight:700; margin-bottom:6px;">Example query traced end-to-end:</div>
+    <div style="background:#1e1b4b; color:#c7d2fe; border-radius:10px; padding:14px 20px; font-family:'SF Mono',monospace; font-size:0.9rem; display:inline-block;">
+      "What's the weather like where Raghav works?"
+    </div>
+  </div>
+
+  <!-- Revision loop box -->
+  <div class="loop-box">
+    <div class="loop-label">REVISION LOOP (max 2 attempts)</div>
+
+    <div class="loop-row" style="margin-bottom:16px;">
+      <div class="node n-nexus" style="width:140px; flex-shrink:0;" onclick="showPage('overview')">
+        <div class="node-title" style="font-size:0.85rem;">🧠 NEXUS</div>
+        <div class="node-sub" style="font-size:0.68rem;">Orchestrates turn</div>
+      </div>
+      <div class="loop-arrow">→</div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <div class="node n-mem" style="width:130px;">
+          <div class="node-title" style="font-size:0.8rem;">💾 memory_context</div>
+          <div class="node-sub" style="font-size:0.68rem;">Load session state</div>
+        </div>
+        <div class="loop-arrow">→</div>
+        <div class="node n-data" style="width:145px;">
+          <div class="node-title" style="font-size:0.8rem;">🗄️ employee_data_lookup</div>
+          <div class="node-sub" style="font-size:0.68rem;">Find "Raghav" → Mumbai, India</div>
+        </div>
+        <div class="loop-arrow">→</div>
+        <div class="node n-web" style="width:145px;">
+          <div class="node-title" style="font-size:0.8rem;">🌐 news_weather_lookup</div>
+          <div class="node-sub" style="font-size:0.68rem;">Weather for "Mumbai, India"</div>
+        </div>
+        <div class="loop-arrow">→</div>
+        <div class="node n-nexus" style="width:130px; opacity:0.7;">
+          <div class="node-title" style="font-size:0.8rem;">Draft answer</div>
+          <div class="node-sub" style="font-size:0.68rem;">With citations</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="loop-row">
+      <div class="node n-val" style="width:140px; flex-shrink:0;">
+        <div class="node-title" style="font-size:0.85rem;">🔍 ValidatorSentinel</div>
+        <div class="node-sub" style="font-size:0.68rem;">Score groundedness</div>
+      </div>
+      <div class="loop-arrow">→</div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <div style="background:#dcfce7; border:1px solid #16a34a; border-radius:8px; padding:10px 14px; font-size:0.78rem;">
+          <div style="font-weight:700; color:#166534;">✅ PASS (score ≥ 0.80)</div>
+          <div style="color:#14532d; margin-top:3px;">Deliver to user</div>
+        </div>
+        <div style="color:var(--text-muted); font-weight:600;">or</div>
+        <div style="background:#fef3c7; border:1px solid #f59e0b; border-radius:8px; padding:10px 14px; font-size:0.78rem;">
+          <div style="font-weight:700; color:#92400e;">⚠️ REVISE (score &lt; 0.80)</div>
+          <div style="color:#78350f; margin-top:3px;">Inject guidance → re-run NEXUS</div>
+        </div>
+        <div style="color:var(--text-muted); font-weight:600;">or</div>
+        <div style="background:#fee2e2; border:1px solid #ef4444; border-radius:8px; padding:10px 14px; font-size:0.78rem;">
+          <div style="font-weight:700; color:#991b1b;">❌ REJECT (2× REVISE)</div>
+          <div style="color:#7f1d1d; margin-top:3px;">→ HumanGate approval</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trace table -->
+  <div style="margin-top:28px; font-size:1rem; font-weight:700; margin-bottom:12px;">Step-by-step trace</div>
+  <div style="background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:hidden; box-shadow:var(--shadow);">
+    <table class="trace-table">
+      <thead>
+        <tr>
+          <th style="width:44px;">#</th>
+          <th>Agent / Component</th>
+          <th>Action</th>
+          <th>SDK Primitive</th>
+          <th>Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="step-num" style="background:#334155; color:white;">1</span></td>
+          <td><strong>User</strong></td>
+          <td>"What's the weather like where Raghav works?"</td>
+          <td>—</td>
+          <td><span class="status-tool">Input</span></td>
+        </tr>
+        <tr>
+          <td><span class="step-num" style="background:#6366f1; color:white;">2</span></td>
+          <td><strong>NEXUS</strong></td>
+          <td>Calls <code>memory_context</code> tool → loads prior session (empty on turn 1)</td>
+          <td><code>memory_ledger.as_tool()</code></td>
+          <td><span class="status-tool">Tool call</span></td>
+        </tr>
+        <tr>
+          <td><span class="step-num" style="background:#f59e0b; color:white;">3</span></td>
+          <td><strong>DataPilot</strong></td>
+          <td><code>SELECT * FROM employees WHERE name ILIKE '%Raghav%'</code></td>
+          <td><code>sql_query_tool</code></td>
+          <td style="font-size:0.78rem;">{name: "Raghav Sharma", office_location: "Mumbai, India", dept: "Engineering"}</td>
+        </tr>
+        <tr>
+          <td><span class="step-num" style="background:#6366f1; color:white;">4</span></td>
+          <td><strong>NEXUS</strong></td>
+          <td>Calls <code>news_weather_lookup</code> with location="Mumbai, India"</td>
+          <td><code>web_sentinel.as_tool()</code></td>
+          <td><span class="status-tool">Tool call</span></td>
+        </tr>
+        <tr>
+          <td><span class="step-num" style="background:#10b981; color:white;">5</span></td>
+          <td><strong>WebSentinel</strong></td>
+          <td>Embeds query → ChromaDB similarity search → top 3 weather chunks for Mumbai</td>
+          <td><code>vector_search_tool</code></td>
+          <td style="font-size:0.78rem;">[{content: "32°C, humid…", published_at: "...", url: "..."}]</td>
+        </tr>
+        <tr>
+          <td><span class="step-num" style="background:#6366f1; color:white;">6</span></td>
+          <td><strong>NEXUS</strong></td>
+          <td>Synthesises draft: "Raghav Sharma (EMP247) works in Mumbai. Current weather: 32°C…"</td>
+          <td>LLM generation</td>
+          <td><span class="status-tool">Draft</span></td>
+        </tr>
+        <tr>
+          <td><span class="step-num" style="background:#ec4899; color:white;">7</span></td>
+          <td><strong>MemoryLedger</strong></td>
+          <td>Writes last_employee="Raghav Sharma", last_location="Mumbai, India" to session</td>
+          <td><code>session_write_tool</code></td>
+          <td><span class="status-tool">Written</span></td>
+        </tr>
+        <tr>
+          <td><span class="step-num" style="background:#3b82f6; color:white;">8</span></td>
+          <td><strong>ValidatorSentinel</strong></td>
+          <td>Checks: employee in DB? ✓ Weather cited? ✓ URL present? ✓ Location match? ✓</td>
+          <td><code>handoff()</code></td>
+          <td style="font-size:0.78rem;">groundedness_score: 0.94</td>
+        </tr>
+        <tr>
+          <td><span class="step-num" style="background:#166534; color:white;">9</span></td>
+          <td><strong>User</strong></td>
+          <td>Receives: "Raghav Sharma works in Engineering at our Mumbai office. (Source: EMP247). Current weather in Mumbai is 32°C with high humidity. (Source: weather.com, 2024-11-15)"</td>
+          <td>—</td>
+          <td><span class="status-pass">PASS ✅</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Stale data path -->
+  <div style="margin-top:28px; font-size:1rem; font-weight:700; margin-bottom:12px;">Stale data path (when WebSentinel returns DATA_STALE)</div>
+  <div style="background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:hidden; box-shadow:var(--shadow);">
+    <table class="trace-table">
+      <thead>
+        <tr><th>#</th><th>Component</th><th>Action</th><th>Result</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="step-num" style="background:#10b981; color:white;">5a</span></td>
+          <td><strong>WebSentinel</strong></td>
+          <td>vector_search returns freshness_hours=9 for weather (threshold=6h)</td>
+          <td><span class="status-revise">DATA_STALE</span></td>
+        </tr>
+        <tr>
+          <td><span class="step-num" style="background:#6366f1; color:white;">5b</span></td>
+          <td><strong>NEXUS</strong></td>
+          <td>Calls <code>live_refresh</code> tool with location="Mumbai, India"</td>
+          <td><span class="status-tool">Tool call</span></td>
+        </tr>
+        <tr>
+          <td><span class="step-num" style="background:#ef4444; color:white;">5c</span></td>
+          <td><strong>TavilyHarvester</strong></td>
+          <td>Fetches fresh weather from Tavily → embeds → upserts to ChromaDB</td>
+          <td style="font-size:0.78rem;">chunks_stored: 3</td>
+        </tr>
+        <tr>
+          <td><span class="step-num" style="background:#10b981; color:white;">5d</span></td>
+          <td><strong>WebSentinel</strong></td>
+          <td>Re-runs vector_search → fresh chunks (freshness_hours: 0.02)</td>
+          <td><span class="status-pass">Fresh ✓</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ PAGE 3: DATA ARCHITECTURE -->
+<div class="page" id="page-data">
+
+  <div class="df-grid">
+    <!-- Source 1: Tavily -->
+    <div class="df-source" style="border-color:#a855f7;">
+      <h4 style="color:#7c3aed;">📡 Source 1 — Tavily Web (Live)</h4>
+      <div class="df-step"><div class="df-num">1</div><div>TavilyHarvester calls <code>AsyncTavilyClient.search()</code> for weather in each of 15 cities and top 10 news articles</div></div>
+      <div class="df-step"><div class="df-num">2</div><div><code>location_mapper_tool</code> normalises raw location strings ("NYC" → "New York, USA") using gpt-4o-mini + process cache</div></div>
+      <div class="df-step"><div class="df-num">3</div><div>Text is chunked (500 chars, 50 overlap) and embedded with <code>text-embedding-3-small</code> → 1536-dim float vector</div></div>
+      <div class="df-step"><div class="df-num">4</div><div>Upserted to ChromaDB with deterministic ID = <code>sha256(url + canonical_location)[:32]</code> — idempotent, no duplicates</div></div>
+      <div class="df-step"><div class="df-num">5</div><div>Metadata stored: <code>source_type</code>, <code>location</code>, <code>published_at</code>, <code>url</code>, <code>freshness_hours</code></div></div>
+    </div>
+
+    <!-- Middle arrow -->
+    <div class="df-middle">
+      <div style="text-align:center; color:var(--text-muted); font-size:0.75rem; font-weight:600;">
+        <div style="font-size:2rem; margin-bottom:8px;">↕</div>
+        Location<br/>bridge
+      </div>
+    </div>
+
+    <!-- Source 2: Employee DB -->
+    <div class="df-source" style="border-color:#f59e0b;">
+      <h4 style="color:#b45309;">📋 Source 2 — Employee DB (Static)</h4>
+      <div class="df-step"><div class="df-num">1</div><div><code>seed_employees.py</code> runs once: inserts 500 Employee rows using Faker(seed=42) for reproducibility</div></div>
+      <div class="df-step"><div class="df-num">2</div><div>Each employee has an <code>office_location</code> that is ALWAYS one of the 15 CANONICAL_LOCATIONS (same set as ChromaDB)</div></div>
+      <div class="df-step"><div class="df-num">3</div><div>NEXUS resolves name → office_location from DB, then uses that exact string to query ChromaDB</div></div>
+      <div class="df-step"><div class="df-num">4</div><div>The semantic join: <code>Employee.office_location == ChromaDB.metadata.location</code> is the core cross-reference</div></div>
+    </div>
+  </div>
+
+  <!-- The cross-reference mechanism -->
+  <div style="margin-top:28px; background:var(--surface); border:2px solid #6366f1; border-radius:14px; padding:24px; box-shadow:var(--shadow);">
+    <div style="font-size:1rem; font-weight:700; color:#4c1d95; margin-bottom:14px;">🔗 The Location Cross-Reference Bridge</div>
+    <div style="display:grid; grid-template-columns:1fr auto 1fr; gap:16px; align-items:center;">
+      <div style="background:#fef3c7; border-radius:10px; padding:16px;">
+        <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:#92400e; margin-bottom:8px;">Employee DB (SQLAlchemy)</div>
+        <code style="font-size:0.8rem; color:#1a202c;">employees.office_location<br/>= "Mumbai, India"</code>
+      </div>
+      <div style="text-align:center; font-size:1.5rem; color:#6366f1; font-weight:900;">=</div>
+      <div style="background:#d1fae5; border-radius:10px; padding:16px;">
+        <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:#065f46; margin-bottom:8px;">ChromaDB Vector Store</div>
+        <code style="font-size:0.8rem; color:#1a202c;">metadata.location<br/>= "Mumbai, India"</code>
+      </div>
+    </div>
+    <div style="margin-top:16px; font-size:0.82rem; color:var(--text-muted); line-height:1.7;">
+      Both systems use identical strings from <code>CANONICAL_LOCATIONS</code> in <code>models/employee.py</code>.
+      <code>location_mapper_tool</code> normalises any Tavily raw string to this canonical form before storage,
+      guaranteeing the join never fails on a string mismatch. This is the key design decision that makes
+      "Where does Raghav work and what's the weather there?" work seamlessly.
+    </div>
+  </div>
+
+  <!-- ChromaDB schema -->
+  <div style="margin-top:24px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:22px; box-shadow:var(--shadow);">
+    <div style="font-size:0.9rem; font-weight:700; margin-bottom:14px;">🧬 ChromaDB Document Schema</div>
+    <pre style="background:#f1f5f9; border-radius:8px; padding:14px; font-size:0.78rem; overflow-x:auto; color:#1a202c; line-height:1.6;">Collection: "rag_knowledge"
+{
+  id:            sha256(url + canonical_location)[:32]   // deterministic, idempotent
+  document:      "chunked text content ≤500 chars"
+  embedding:     [float × 1536]                         // text-embedding-3-small
+  metadata: {
+    source_type:    "weather" | "news"
+    location:       "Mumbai, India"                     // MUST be in CANONICAL_LOCATIONS
+    headline:       "Weather update: Mumbai..."
+    published_at:   "2024-11-15T09:00:00Z"
+    url:            "https://weather-source.com/..."
+    freshness_hours: 0.0                                // age at insert; recomputed at query time
+  }
+}</pre>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ PAGE 4: SDK PRIMITIVES -->
+<div class="page" id="page-sdk">
+  <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:20px; line-height:1.6;">
+    Every primitive below is a real, documented feature of the <strong>OpenAI Agents SDK</strong>.
+    Zero hallucinations — these are all verified against the official docs.
+  </div>
+  <div class="sdk-grid">
+
+    <div class="sdk-card">
+      <div class="sdk-name">Agent()</div>
+      <div class="sdk-desc">The core agent class. Configured with name, instructions, model, tools, handoffs, output_type, model_settings. Used for all 7 agents in the system.</div>
+      <div class="sdk-where">Used in: nexus.py, data_pilot.py, web_sentinel.py, memory_ledger.py, tavily_harvester.py, validator_sentinel.py</div>
+    </div>
+
+    <div class="sdk-card">
+      <div class="sdk-name">agent.as_tool()</div>
+      <div class="sdk-desc">Wraps a full Agent as a callable tool for another agent. The owning agent keeps control and synthesises results. Supports max_turns, needs_approval, hooks.</div>
+      <div class="sdk-where">Used in: nexus.py — wraps DataPilot, WebSentinel, MemoryLedger, TavilyHarvester</div>
+    </div>
+
+    <div class="sdk-card">
+      <div class="sdk-name">handoff()</div>
+      <div class="sdk-desc">Transfers full conversation control to another agent. The target agent owns the next response. Supports on_handoff callback for logging. Different from as_tool() — control does not return.</div>
+      <div class="sdk-where">Used in: nexus.py → ValidatorSentinel; ValidatorSentinel → HumanGate</div>
+    </div>
+
+    <div class="sdk-card">
+      <div class="sdk-name">@function_tool</div>
+      <div class="sdk-desc">Decorator that wraps any Python async function as an LLM-callable tool. Automatically generates JSON schema. Set strict_mode=True for reliable schema enforcement.</div>
+      <div class="sdk-where">Used in: all 8 tools across sql_tools.py, vector_tools.py, tavily_tools.py, session_tools.py</div>
+    </div>
+
+    <div class="sdk-card">
+      <div class="sdk-name">RunContextWrapper[T]</div>
+      <div class="sdk-desc">Typed wrapper injected into every tool, hook, and guardrail. ctx.context is your AppContext dataclass. ctx.usage tracks token consumption. All agents in one run share the same T.</div>
+      <div class="sdk-where">Used in: every @function_tool, every guardrail, every hook</div>
+    </div>
+
+    <div class="sdk-card">
+      <div class="sdk-name">RunConfig</div>
+      <div class="sdk-desc">Per-run global settings. Holds model_provider (MultiProvider for Claude↔OpenAI routing), call_model_input_filter (token trimming), handoff_input_filter (clean context on handoff).</div>
+      <div class="sdk-where">Used in: runner/app_runner.py (Batch 6)</div>
+    </div>
+
+    <div class="sdk-card">
+      <div class="sdk-name">MultiProvider</div>
+      <div class="sdk-desc">Routes model name strings to the right provider. "litellm/anthropic/claude-*" → LiteLLMProvider (Claude). "gpt-4o" → OpenAIProvider. Enables per-agent model switching.</div>
+      <div class="sdk-where">Used in: runner/app_runner.py via RunConfig(model_provider=MultiProvider())</div>
+    </div>
+
+    <div class="sdk-card">
+      <div class="sdk-name">SQLiteSession</div>
+      <div class="sdk-desc">Built-in persistent conversation memory. SDK auto-prepends history before each turn and auto-appends after. File-backed for persistence across restarts. One session per user_id.</div>
+      <div class="sdk-where">Used in: runner/app_runner.py (Batch 6)</div>
+    </div>
+
+    <div class="sdk-card">
+      <div class="sdk-name">@input_guardrail</div>
+      <div class="sdk-desc">Runs before (or parallel to) the agent. Returns GuardrailFunctionOutput with tripwire_triggered=True to block execution. Used to detect PII and prompt injection.</div>
+      <div class="sdk-where">Implemented in: guardrails/input_guardrails.py (Batch 4)</div>
+    </div>
+
+    <div class="sdk-card">
+      <div class="sdk-name">@output_guardrail</div>
+      <div class="sdk-desc">Runs after the agent completes. Same return type as input_guardrail. Blocks answers that contain salary data, email addresses, or other PII not approved for disclosure.</div>
+      <div class="sdk-where">Implemented in: guardrails/output_guardrails.py (Batch 4)</div>
+    </div>
+
+    <div class="sdk-card">
+      <div class="sdk-name">trace() / spans</div>
+      <div class="sdk-desc">trace() wraps an entire Runner.run(). agent_span(), function_span(), guardrail_span(), handoff_span() provide granular observability inside each component. All feeds the SDK trace backend.</div>
+      <div class="sdk-where">Implemented in: tracing/trace_config.py (Batch 4)</div>
+    </div>
+
+    <div class="sdk-card">
+      <div class="sdk-name">RunHooks</div>
+      <div class="sdk-desc">Lifecycle callbacks: on_agent_start, on_agent_end, on_tool_end, on_handoff. Passed via hooks= parameter to Runner.run(). Used for structured logging and fallback tracking.</div>
+      <div class="sdk-where">Implemented in: hooks/run_hooks.py (Batch 4)</div>
+    </div>
+
+    <div class="sdk-card">
+      <div class="sdk-name">output_type=Pydantic</div>
+      <div class="sdk-desc">Forces the agent to return a specific Pydantic model as its final output. Enables structured, validated responses. DataPilot → EmployeeQueryResult, ValidatorSentinel → ValidationReport.</div>
+      <div class="sdk-where">Used in: data_pilot.py, web_sentinel.py, validator_sentinel.py</div>
+    </div>
+
+    <div class="sdk-card">
+      <div class="sdk-name">tool_use_behavior</div>
+      <div class="sdk-desc">Controls whether the LLM continues after a tool call or stops. Set to a ToolsToFinalOutputFunction on DataPilot to detect the escalate:true sentinel from sql_query_tool.</div>
+      <div class="sdk-where">Used in: data_pilot.py (_should_stop_on_tool_output)</div>
+    </div>
+
+    <div class="sdk-card">
+      <div class="sdk-name">needs_approval</div>
+      <div class="sdk-desc">Pauses a run before a tool executes and waits for human approval. resume via run_state.approve(tool_call_id) or run_state.reject(tool_call_id, reason). The core HumanGate mechanism.</div>
+      <div class="sdk-where">Used in: human_gate.py; triggered on salary/email queries</div>
+    </div>
+
+    <div class="sdk-card">
+      <div class="sdk-name">LitellmModel</div>
+      <div class="sdk-desc">SDK extension that routes agent calls through LiteLLM, enabling Claude as the primary model ("litellm/anthropic/claude-3-5-sonnet-20241022") while falling back to GPT-4o on errors.</div>
+      <div class="sdk-where">Used in: nexus.py, data_pilot.py, web_sentinel.py, tavily_harvester.py</div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ PAGE 5: BATCH PROGRESS -->
+<div class="page" id="page-batches">
+  <div style="display:grid; gap:14px;">
+
+    <!-- Done batches -->
+    <div style="background:#f0fdf4; border:2px solid #16a34a; border-radius:12px; padding:20px;">
+      <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#15803d; margin-bottom:12px;">✅ Complete</div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px,1fr)); gap:12px;">
+        <div style="background:white; border-radius:8px; padding:14px; border:1px solid #bbf7d0;">
+          <div style="font-weight:700; font-size:0.85rem; margin-bottom:4px;">Batch 0 — Architecture</div>
+          <div style="font-size:0.75rem; color:var(--text-muted);">handoff.md · Full agent roster · SDK checklist · 7-batch plan</div>
+        </div>
+        <div style="background:white; border-radius:8px; padding:14px; border:1px solid #bbf7d0;">
+          <div style="font-weight:700; font-size:0.85rem; margin-bottom:4px;">Batch 1 — Foundation</div>
+          <div style="font-size:0.75rem; color:var(--text-muted);">pyproject.toml · settings.py · Employee ORM · Pydantic schemas · seed script · engine · tests</div>
+        </div>
+        <div style="background:white; border-radius:8px; padding:14px; border:1px solid #bbf7d0;">
+          <div style="font-weight:700; font-size:0.85rem; margin-bottom:4px;">Batch 2 — Tools Layer</div>
+          <div style="font-size:0.75rem; color:var(--text-muted);">sql_tools · vector_tools · tavily_tools · session_tools · AppContext</div>
+        </div>
+        <div style="background:white; border-radius:8px; padding:14px; border:1px solid #bbf7d0;">
+          <div style="font-weight:700; font-size:0.85rem; margin-bottom:4px;">Batch 3 — Agent Definitions</div>
+          <div style="font-size:0.75rem; color:var(--text-muted);">NEXUS · DataPilot · WebSentinel · MemoryLedger · TavilyHarvester · ValidatorSentinel · HumanGate · 5 system prompts</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pending batches -->
+    <div style="background:#fff7ed; border:2px solid #f97316; border-radius:12px; padding:20px;">
+      <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#ea580c; margin-bottom:12px;">⏳ Pending</div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px,1fr)); gap:12px;">
+        <div style="background:white; border-radius:8px; padding:14px; border:1px solid #fed7aa;">
+          <div style="font-weight:700; font-size:0.85rem; margin-bottom:4px;">Batch 4 — Safety Layer</div>
+          <div style="font-size:0.75rem; color:var(--text-muted);">input_guardrails · output_guardrails · RunHooks logging · trace() wrappers · span config</div>
+        </div>
+        <div style="background:white; border-radius:8px; padding:14px; border:1px solid #fed7aa;">
+          <div style="font-weight:700; font-size:0.85rem; margin-bottom:4px;">Batch 5 — RAG Pipeline</div>
+          <div style="font-size:0.75rem; color:var(--text-muted);">harvester_runner · chunker · chroma_store · retriever · ingest_now.py CLI</div>
+        </div>
+        <div style="background:white; border-radius:8px; padding:14px; border:1px solid #fed7aa;">
+          <div style="font-weight:700; font-size:0.85rem; margin-bottom:4px;">Batch 6 — Full Runner + CLI</div>
+          <div style="font-size:0.75rem; color:var(--text-muted);">app_runner · fallback_handler · revision_loop · chat.py REPL · main.py — system goes live here</div>
+        </div>
+        <div style="background:white; border-radius:8px; padding:14px; border:1px solid #fed7aa;">
+          <div style="font-weight:700; font-size:0.85rem; margin-bottom:4px;">Batch 7 — Tests + Production</div>
+          <div style="font-size:0.75rem; color:var(--text-muted);">test_tools · test_agents · test_e2e · test_guardrails · test_fallback · docker-compose.yml</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<script>
+// ── Tab switching ──────────────────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  const pageMap = { overview:0, query:1, data:2, sdk:3, batches:4 };
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelectorAll('.tab')[pageMap[id]].classList.add('active');
+}
+
+// ── Node detail panel ─────────────────────────────────────────────────────────
+const DETAILS = {
+  user:         { title:"👤 User", desc:"The human asking natural language questions. The system supports conversational follow-ups using SQLiteSession memory — e.g. 'What department is she in?' resolves via the last_employee_lookup stored in the prior turn.", tags:[] },
+  nexus:        { title:"🧠 NEXUS — Orchestrator", desc:"The central Claude-powered agent. Coordinates all 4 sub-agents as tools, synthesises a cited answer, and always hands off to ValidatorSentinel before delivering to the user. Never fabricates — every fact must cite Employee DB or a RAG chunk URL.", tags:["sdk:Agent(handoffs=[handoff(...)])", "model:claude-3-5-sonnet (primary)", "sdk:as_tool() for 4 sub-agents", "sdk:RunConfig with MultiProvider"] },
+  datapilot:    { title:"🗄️ DataPilot — SQL Intelligence", desc:"Translates NLP queries into safe, parameterised SELECT statements. Called by NEXUS as a tool. SELECT-only enforced at Python level, not just in the prompt. Returns EmployeeQueryResult (Pydantic).", tags:["sdk:agent.as_tool(tool_name='employee_data_lookup')", "model:claude-3-5-sonnet", "output:EmployeeQueryResult", "sdk:tool_use_behavior=ToolsToFinalOutputFunction"] },
+  websentinel:  { title:"🌐 WebSentinel — RAG Retrieval", desc:"Queries ChromaDB for weather and news. Detects stale data (>6h for weather) and triggers a live Tavily refresh. Returns RAGRetrievalResult with cited URLs and published_at timestamps.", tags:["sdk:agent.as_tool(tool_name='news_weather_lookup')", "model:claude-3-5-sonnet", "output:RAGRetrievalResult"] },
+  memoryledger: { title:"💾 MemoryLedger — Context", desc:"Reads and writes per-user session state inside AppContext so NEXUS can resolve pronoun references across turns. Uses gpt-4o-mini — session ops don't require a powerful model.", tags:["sdk:agent.as_tool(tool_name='memory_context')", "model:gpt-4o-mini (lightweight)", "sdk:RunContextWrapper[AppContext]"] },
+  harvester:    { title:"📡 TavilyHarvester — Ingestion", desc:"Runs at startup to pre-populate ChromaDB with weather for all 15 cities and 10 news articles. Also exposed as a tool for NEXUS to trigger on-demand refresh. location_mapper_tool normalises Tavily's raw location strings.", tags:["sdk:agent.as_tool(tool_name='live_refresh')", "model:gpt-4o-mini", "sdk:standalone Runner.run() at startup"] },
+  validator:    { title:"🔍 ValidatorSentinel — Critic", desc:"The hallucination firewall. Receives every NEXUS draft via handoff(). Scores groundedness on a 0–1 scale. PASS (≥0.80) → deliver. REVISE (<0.80) → inject guidance, re-run NEXUS (max 2 loops). REJECT → HumanGate.", tags:["sdk:handoff() — NEVER as_tool()", "model:gpt-4o", "output:ValidationReport", "sdk:temperature=0.0 for deterministic scoring"] },
+  humangate:    { title:"🙋 HumanGate — Approval", desc:"Not an LLM agent — a set of SDK helpers. Triggers on: salary/email queries, ValidatorSentinel REJECT, output guardrail tripwire, user escalation request. Uses run_state.approve() / run_state.reject() to resume or cancel a paused run.", tags:["sdk:needs_approval=StaticApprovalPolicy", "sdk:run_state.approve(tool_call_id)", "sdk:run_state.reject(tool_call_id, reason=...)"] },
+  answer:       { title:"✅ Final Answer", desc:"A grounded, cited response delivered to the user. Every factual claim cites its source: employee facts cite 'Employee DB (EMP###)', weather/news cite URL + published_at. Guaranteed to have passed ValidatorSentinel with score ≥ 0.80.", tags:["groundedness_score: ≥0.80", "all facts cited"] },
+  employeedb:   { title:"📋 Employee DB — SQLAlchemy", desc:"500-row SQLite table (Postgres in production). Columns: employee_id, name, age, department, office_location, email, salary, hire_date. The office_location column uses EXACTLY the same 15 canonical strings as ChromaDB.", tags:["lib:SQLAlchemy 2.0 async", "lib:aiosqlite (dev) / asyncpg (prod)", "rows:500 · cities:15 · seed:Faker(42)"] },
+  chroma:       { title:"🧬 ChromaDB — Vector Store", desc:"Persistent local ChromaDB collection 'rag_knowledge'. Stores chunked, embedded news and weather with location metadata. The location field must always be a CANONICAL_LOCATION string to enable the cross-reference join with Employee DB.", tags:["lib:chromadb", "embedding:text-embedding-3-small (1536-dim)", "id:sha256(url+location)[:32] — idempotent upsert"] },
+  sqlitesession:{ title:"💬 SQLiteSession — Memory", desc:"OpenAI Agents SDK built-in persistent conversation store. SDK auto-prepends history before each Runner.run() call and auto-appends after. File-backed at data/sessions.db. One session per user_id.", tags:["sdk:SQLiteSession(session_id, db_path)", "sdk:auto-managed by Runner — no manual .to_input_list()"] },
+  tavily:       { title:"🔍 Tavily API — Live Search", desc:"Real-time web search API called by TavilyHarvester and WebSentinel. Supports topic='news' and topic='general' (for weather). Wrapped with tenacity retry/backoff (3 attempts, exp 2–10s) against rate limits.", tags:["lib:tavily-python AsyncTavilyClient", "retry:tenacity (3 attempts, exp backoff)", "topics:general / news"] },
+  't-sql':      { title:"🔧 sql_query_tool", desc:"Executes parameterised SELECT queries. SELECT-only enforced by _assert_select_only(). Salary/email columns return needs_human_approval:true sentinel. Results capped at 50 rows.", tags:["sdk:@function_tool(strict_mode=True)", "safety:SELECT-only + param binding", "cap:50 rows"] },
+  't-schema':   { title:"🔧 schema_inspector_tool", desc:"Returns Employee table schema, valid departments, and all 15 CANONICAL_LOCATIONS. Called by DataPilot when uncertain about column names to avoid hallucinating SQL.", tags:["sdk:@function_tool(strict_mode=True)", "no DB call needed — introspects ORM model"] },
+  't-vec':      { title:"🔧 vector_search_tool", desc:"Embeds the query with text-embedding-3-small, queries ChromaDB with optional location/source_type filter. Computes freshness_hours at query time. Returns DATA_STALE in error field when oldest chunk exceeds threshold.", tags:["sdk:@function_tool(strict_mode=True)", "embedding:text-embedding-3-small", "staleness:computed at query time"] },
+  't-embed':    { title:"🔧 embed_and_store_tool", desc:"Chunks content (500 chars, 50 overlap), embeds each chunk, upserts to ChromaDB. Deterministic ID = sha256(url+location)[:32] makes the operation fully idempotent — safe to re-run.", tags:["sdk:@function_tool(strict_mode=True)", "chunking:500 chars / 50 overlap", "id:deterministic sha256 — no duplicates"] },
+  't-tav':      { title:"🔧 tavily_search_tool", desc:"Wraps AsyncTavilyClient.search() with tenacity retry. Supports topic='general' for weather and topic='news' for news. Attaches location_hint to each result for downstream normalisation.", tags:["sdk:@function_tool(strict_mode=True)", "lib:AsyncTavilyClient", "retry:3 attempts, exp 2-10s"] },
+  't-loc':      { title:"🔧 location_mapper_tool", desc:"Maps raw location strings to CANONICAL_LOCATIONS using gpt-4o-mini. Results cached in a process-level dict — same input never hits the API twice. Validates LLM output is actually in CANONICAL_LOCATIONS.", tags:["sdk:@function_tool(strict_mode=True)", "model:gpt-4o-mini + response_format=json_object", "cache:process-level dict — zero redundant calls"] },
+  't-sess-r':   { title:"🔧 session_read_tool", desc:"Reads SessionContext from AppContext.current_query_metadata. Returns user_id, preferences, recent_queries (last 5), last_employee_lookup, last_location_lookup.", tags:["sdk:@function_tool(strict_mode=True)", "storage:AppContext in-memory (Batch 6: SQLiteSession)"] },
+  't-sess-w':   { title:"🔧 session_write_tool", desc:"Mutates AppContext.current_query_metadata in place. Updates last_employee_lookup, last_location_lookup, recent_queries (rolling window of 5), and arbitrary user preferences.", tags:["sdk:@function_tool(strict_mode=True)", "mutation:AppContext passed by reference — visible to all tools in the run"] },
+};
+
+function showDetail(key) {
+  const d = DETAILS[key];
+  if (!d) return;
+  const panel = document.getElementById('detail-panel');
+  const tagsHtml = d.tags.map(t => {
+    const cls = t.startsWith('sdk:') ? 'tag-sdk' : t.startsWith('model:') ? 'tag-model' : t.startsWith('output:') ? 'tag-output' : t.startsWith('lib:') ? 'tag-output' : 'tag-guard';
+    const label = t.replace(/^(sdk:|model:|output:|lib:|safety:|retry:|rows:|cap:|cache:|storage:|mutation:|embedding:|chunking:|id:|topics:|groundedness_score:|all )/, '');
+    return `<span class="tag ${cls}">${label}</span>`;
+  }).join('');
+  panel.innerHTML = `<h3>${d.title}</h3><p>${d.desc}</p><div class="tag-row">${tagsHtml}</div>`;
+}
+</script>
+</body>
+</html>

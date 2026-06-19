@@ -1,0 +1,43 @@
+[tool.poetry]
+name = "multi-agent-rag"
+version = "0.1.0"
+description = "Multi-agent RAG system with employee database and weather intelligence"
+authors = ["Your Name <you@example.com>"]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.11"
+openai-agents = ">=0.0.19"
+openai = "^1.40"
+litellm = "^1.44"
+anthropic = "^0.34"
+tavily-python = "^0.5"
+chromadb = "^0.5"
+sqlalchemy = "^2.0"
+aiosqlite = "^0.20"
+asyncpg = "^0.29"
+pydantic = "^2.8"
+pydantic-settings = "^2.3"
+python-dotenv = "^1.0"
+faker = "^26"
+rich = "^13"
+structlog = "^24"
+tenacity = "^8.3"
+streamlit = "^1.40"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8"
+pytest-asyncio = "^0.23"
+pytest-cov = "^5"
+respx = "^0.21"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+python_files = "test_*.py"
+python_classes = "Test*"
+python_functions = "test_*"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

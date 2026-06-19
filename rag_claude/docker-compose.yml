@@ -1,0 +1,81 @@
+version: "3.9"
+
+# Multi-Agent RAG System — Docker Compose
+#
+# Services:
+#   app   — The main Python application (CLI or API mode)
+#   db    — PostgreSQL (optional, replace SQLite for production)
+#
+# Usage:
+#   Development (SQLite, default):
+#     docker compose up app
+#
+#   Production with Postgres:
+#     docker compose --profile postgres up
+#
+#   Run ingestion only:
+#     docker compose run --rm app python -m scripts.ingest_now
+#
+#   Run tests:
+#     docker compose run --rm app pytest tests/ -v --cov
+#
+# Environment:
+#   Copy .env.template to .env and fill in API keys before running.
+
+services:
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: multi-agent-rag:latest
+    container_name: multi_agent_rag_app
+    env_file:
+      - .env
+    environment:
+      # Override DB URL to use Postgres when the db service is running
+      # EMPLOYEE_DB_URL: postgresql+asyncpg://raguser:ragpass@db:5432/ragdb
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      # Persist ChromaDB and SQLite sessions across container restarts
+      - rag_chroma:/app/data/chroma
+      - rag_sessions:/app/data
+    command: python main.py
+    stdin_open: true
+    tty: true
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false   # Only required when --profile postgres is used
+    profiles:
+      - default
+      - postgres
+
+  db:
+    image: postgres:16-alpine
+    container_name: multi_agent_rag_db
+    environment:
+      POSTGRES_USER: raguser
+      POSTGRES_PASSWORD: ragpass
+      POSTGRES_DB: ragdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - rag_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U raguser -d ragdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    profiles:
+      - postgres
+
+volumes:
+  rag_chroma:
+    driver: local
+  rag_sessions:
+    driver: local
+  rag_postgres:
+    driver: local
